@@ -1,0 +1,54 @@
+# Workflow de PRUEBA para verificar cómo aparecen los status checks
+# en "Settings > Branches > Branch protection rules".
+#
+# CÓMO USARLO:
+# 1) Copia este archivo a .github/workflows/test-status-check.yml en tu repo.
+# 2) Ajusta la rama en "branches" (abajo) a la que realmente quieras proteger (ej. main).
+# 3) Haz commit y push a una rama nueva, y abre un Pull Request hacia esa rama protegida.
+#    (recuerda: el trigger es "pull_request", así que un push directo NO lo dispara)
+# 4) Espera a que los 2 jobs terminen (verás ✅ o ❌ directamente en el PR).
+# 5) Ve a Settings > Branches > tu regla > "Require status checks to pass before merging"
+#    y busca "check-basico" y "check-con-condicion" en el buscador — ya deberían aparecer.
+# 6) Una vez confirmado que el mecanismo funciona, borra este archivo y reemplázalo
+#    por tus jobs reales (terraform-fmt, terraform-validate, terraform-plan, etc.)
+
+name: Test Status Check
+
+on:
+  pull_request:
+    branches:
+      - main   # <-- cambia esto a la rama que quieres proteger, si no es main
+
+jobs:
+  # Job simple: siempre pasa. Sirve para confirmar que el mecanismo básico funciona.
+  check-basico:
+    name: check-basico
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Simular una validación simple
+        run: |
+          echo "Este check simula un terraform fmt/validate."
+          echo "Si ves esto en verde en el PR, el status check está funcionando."
+
+  # Job con una condición que puedes forzar a fallar para probar el bloqueo del merge.
+  # Cambia FORZAR_FALLA a "true" en un commit de prueba para ver el check en rojo,
+  # y confirmar que el botón de "Merge" se deshabilita cuando está marcado como required.
+  check-con-condicion:
+    name: check-con-condicion
+    runs-on: ubuntu-latest
+    env:
+      FORZAR_FALLA: "false"   # <-- cambia a "true" para probar el escenario de fallo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validación condicional
+        run: |
+          if [ "$FORZAR_FALLA" = "true" ]; then
+            echo "Simulando un hallazgo (ej. checkov con severidad High)."
+            exit 1
+          fi
+          echo "Sin hallazgos, check en verde."
